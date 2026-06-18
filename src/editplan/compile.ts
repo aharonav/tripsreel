@@ -1,4 +1,4 @@
-import { EditPlan, Caption, KenBurns, Transition } from "./types";
+import { EditPlan, Moment, Caption, KenBurns, Transition, Energy } from "./types";
 
 export interface Segment {
   mediaId: string; startFrame: number; durationFrames: number;
@@ -6,42 +6,37 @@ export interface Segment {
 }
 export interface CompiledFilm { fps: number; totalFrames: number; segments: Segment[]; }
 
-const BASE_SEC: Record<string, number> = { high: 1.4, warm: 3.0, calm: 4.5 };
+// Clip length expressed in BEATS. Because each clip consumes an integer number of
+// beats off the real beat grid, EVERY cut lands exactly on a detected beat — and the
+// pacing tracks the music's energy (rapid in the drop, long holds in the breakdown).
+const BEATS_BY_ENERGY: Record<Energy, number> = { rapid: 1, high: 2, warm: 4, calm: 6 };
 
-// First beat at or after time `t` (seconds); null if none. Forward-only — never
-// returns a beat before `t`, so a snap can never move a cut backward into overlap.
-function nextBeatAtOrAfter(beats: number[], t: number): number | null {
-  for (const b of beats) if (b >= t - 1e-9) return b;
-  return null;
+function beatsFor(m: Moment): number {
+  if (m.role === "hook") return 4;   // let the opener breathe
+  if (m.role === "peak") return 8;   // hold the emotional climax
+  return BEATS_BY_ENERGY[m.energy] ?? 4;
 }
 
+// Resolve clip boundaries onto actual beat timestamps. Clip 0 starts at frame 0 and
+// ends on a beat (absorbing any phase offset); every subsequent cut is on a beat too.
 export function compileEditPlan(plan: EditPlan, beats: number[]): CompiledFilm {
   const fps = plan.fps;
+  if (beats.length < 2) throw new Error("compileEditPlan needs at least 2 beats");
   const segments: Segment[] = [];
-  let cursor = 0; // frames; always == sum of durations so far (gapless)
+  let cursorFrame = 0;
+  let beatIdx = 0;
   for (const m of plan.moments) {
-    // Beat-snap the CUT INTO this moment by extending the PREVIOUS segment so the
-    // cursor lands on the next beat (forward only). Series renders by duration, so
-    // baking the snap into the prior duration is what actually moves the cut.
-    if (m.snapToBeat && segments.length > 0) {
-      const beat = nextBeatAtOrAfter(beats, cursor / fps);
-      if (beat !== null) {
-        const targetFrame = Math.round(beat * fps);
-        const extra = targetFrame - cursor;
-        if (extra > 0) {
-          segments[segments.length - 1].durationFrames += extra;
-          cursor = targetFrame;
-        }
-      }
-    }
-    let sec = BASE_SEC[m.energy] ?? 3.0;
-    if (m.role === "hook") sec = 1.2;
-    if (m.role === "peak") sec = Math.max(sec, 4.5);
-    const durationFrames = Math.round(sec * fps);
-    segments.push({ mediaId: m.mediaId, startFrame: cursor, durationFrames,
-      kenBurns: m.kenBurns, transition: m.transition, caption: m.caption });
-    cursor += durationFrames;
+    beatIdx = Math.min(beatIdx + beatsFor(m), beats.length - 1);
+    const endFrame = Math.round(beats[beatIdx] * fps);
+    const durationFrames = endFrame - cursorFrame;
+    if (durationFrames <= 0) continue; // ran past the end of the track; skip extras
+    segments.push({
+      mediaId: m.mediaId, startFrame: cursorFrame, durationFrames,
+      kenBurns: m.kenBurns, transition: m.transition, caption: m.caption,
+    });
+    cursorFrame = endFrame;
   }
+  if (segments.length === 0) throw new Error("compileEditPlan produced no segments (track too short for the beat budget)");
   const last = segments[segments.length - 1];
   return { fps, totalFrames: last.startFrame + last.durationFrames, segments };
 }
