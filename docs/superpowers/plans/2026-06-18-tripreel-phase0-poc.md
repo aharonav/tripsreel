@@ -674,11 +674,14 @@ git commit -m "feat: MemoryFilm composition wired to compiled EditPlan + audio +
 
 - [ ] **Step 1: Build the media map**
 
-`assets/private/mediamap.json` (one entry per file you'll use; paths relative to `assets/private/`):
-```json
-{ "m1": "media/IMG-001.jpg", "m2": "media/IMG-014.jpg", "m3": "media/IMG-027.jpg" }
+Fastest path — run the export helper on your WhatsApp `.zip`; it extracts media into `assets/private/media/` (chronological), copies `_chat.txt` to `assets/private/chat.txt`, and writes a full `mediamap.json` stub:
+```bash
+node scripts/unzip-export.mjs /path/to/WhatsApp-export.zip
 ```
-(Extend to all ~20–25 chosen media.)
+Then **trim `assets/private/mediamap.json` to your ~20–25 best moments** (delete the rest; renumber `m1..mN` if you like). It looks like (paths relative to `assets/private/`):
+```json
+{ "m1": "media/IMG-20260602-WA0001.jpg", "m2": "media/VID-20260602-WA0003.mp4", "m3": "media/IMG-20260603-WA0005.jpg" }
+```
 
 - [ ] **Step 2: Hand-craft the edit applying the craft rules (spec §4)**
 
