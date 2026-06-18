@@ -18,10 +18,12 @@ export interface Moment {
   // Deprecated/ignored: cuts now always land on beats (compile consumes integer beats).
   snapToBeat?: boolean;
 }
-export interface EndTitle { title: string; subtitle?: string; }
+export interface EndTitle { title: string; subtitle?: string; url?: string; }
 export interface EditPlan {
   title: string; fps: number; width: number; height: number;
   music: string; moments: Moment[];
-  // Optional designed end-card appended after the last photo.
+  // Optional designed cards: opening (prepended) and closing (appended). The
+  // closing card's `url` is the viral CTA ("make yours at …").
+  openTitle?: EndTitle;
   endTitle?: EndTitle;
 }

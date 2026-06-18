@@ -3,8 +3,9 @@ import { useState, useEffect } from "react";
 
 const HEBREW = /[֐-׿]/;
 
-// Designed end card: title scales/fades in over a dark gradient, subtitle + hairline rule below.
-export const TitleCard: React.FC<{ title: string; subtitle?: string }> = ({ title, subtitle }) => {
+// Designed card: title scales/fades in over a dark gradient, subtitle + hairline rule,
+// and an optional URL footer (the viral "make yours" call-to-action).
+export const TitleCard: React.FC<{ title: string; subtitle?: string; url?: string }> = ({ title, subtitle, url }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -35,6 +36,12 @@ export const TitleCard: React.FC<{ title: string; subtitle?: string }> = ({ titl
         <div style={{ color: "rgba(255,255,255,0.82)", fontSize: 42, fontWeight: 500, opacity: subOp, textAlign: "center" }}>
           {subtitle}
         </div>
+      )}
+      {url && (
+        <div style={{
+          position: "absolute", bottom: 120, color: "#5ad1b0", fontSize: 40, fontWeight: 700,
+          letterSpacing: 1, opacity: subOp, direction: "ltr", textAlign: "center",
+        }}>{url}</div>
       )}
     </AbsoluteFill>
   );

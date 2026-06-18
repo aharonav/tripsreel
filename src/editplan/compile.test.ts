@@ -71,6 +71,15 @@ describe("compileEditPlan (beat-count durations)", () => {
     expect(f.segments[1].boom).toBe(true);
   });
 
+  it("prepends an opening-title segment (no media) when openTitle is set", () => {
+    const titled: EditPlan = { ...plan, openTitle: { title: "Paros 2026" } };
+    const f = compileEditPlan(titled, beats);
+    expect(f.segments[0].title).toEqual({ title: "Paros 2026" });
+    expect(f.segments[0].mediaId).toBe("");
+    expect(f.segments[0].startFrame).toBe(0);
+    expect(f.segments.length).toBe(plan.moments.length + 1);
+  });
+
   it("appends an end-title segment (no media) when endTitle is set", () => {
     const titled: EditPlan = { ...plan, endTitle: { title: "Paros 2026", subtitle: "June" } };
     const f = compileEditPlan(titled, beats);

@@ -29,6 +29,19 @@ export function compileEditPlan(plan: EditPlan, beats: number[]): CompiledFilm {
   const segments: Segment[] = [];
   let cursorFrame = 0;
   let beatIdx = 0;
+
+  // Prepend a designed opening card, if requested.
+  if (plan.openTitle) {
+    beatIdx = Math.min(TITLE_BEATS, beats.length - 1);
+    const endFrame = Math.round(beats[beatIdx] * fps);
+    const durationFrames = Math.max(fps * 2, endFrame);
+    segments.push({
+      mediaId: "", startFrame: 0, durationFrames,
+      kenBurns: "still", transition: "fade", title: plan.openTitle,
+    });
+    cursorFrame = durationFrames;
+  }
+
   for (const m of plan.moments) {
     beatIdx = Math.min(beatIdx + beatsFor(m), beats.length - 1);
     const endFrame = Math.round(beats[beatIdx] * fps);

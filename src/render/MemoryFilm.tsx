@@ -20,7 +20,7 @@ export const MemoryFilm: React.FC<{
       {film.segments.map((s, i) => (
         <Series.Sequence durationInFrames={s.durationFrames} key={i}>
           {s.title ? (
-            <TitleCard title={s.title.title} subtitle={s.title.subtitle} />
+            <TitleCard title={s.title.title} subtitle={s.title.subtitle} url={s.title.url} />
           ) : (
             <>
               <KenBurnsImage src={staticFile(mediaMap[s.mediaId])} kind={s.kenBurns} durationFrames={s.durationFrames} punch={s.boom} />
