@@ -11,11 +11,14 @@ export const KenBurnsImage: React.FC<{ src: string; kind: KenBurns; durationFram
     const settle = Math.min(1, frame / 12);
     scale = 1.35 - 0.27 * settle; // 1.35 -> 1.08
   } else if (buildup) {
-    // Build-up: zoom in hard + a shake that intensifies toward the drop.
-    scale = 1.06 + 0.18 * p;
-    const amp = 6 * p;
-    x = Math.sin(frame * 1.7) * amp;
-    y = Math.cos(frame * 2.1) * amp;
+    // Build-up: HOLD one image and push in faster and faster (accelerating zoom) with an
+    // intensifying shake — tension that "blows" on the drop. Eased quadratically so it
+    // rushes in at the end, matching the accelerating snare roll.
+    const ease = p * p;
+    scale = 1.05 + 0.5 * ease;        // 1.05 -> 1.55
+    const amp = 16 * ease;
+    x = Math.sin(frame * 2.3) * amp;
+    y = Math.cos(frame * 2.7) * amp;
   } else {
     ({ scale, x, y } = kenBurnsTransform(kind, p));
   }
