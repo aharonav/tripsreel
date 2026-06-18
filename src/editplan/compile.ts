@@ -44,8 +44,17 @@ export function compileEditPlan(plan: EditPlan, beats: number[]): CompiledFilm {
   }
 
   for (const m of plan.moments) {
-    beatIdx = Math.min(beatIdx + (m.beats ?? beatsFor(m)), beats.length - 1);
-    const endFrame = Math.round(beats[beatIdx] * fps);
+    let endFrame: number;
+    if (m.durFrames != null) {
+      // Explicit duration (e.g. build-up cuts placed on the accelerating snare roll).
+      endFrame = cursorFrame + m.durFrames;
+      // Re-sync the beat cursor to the first grid beat at/after this frame so the
+      // following beat-counted cuts stay on the kick grid.
+      while (beatIdx < beats.length - 1 && Math.round(beats[beatIdx] * fps) < endFrame) beatIdx++;
+    } else {
+      beatIdx = Math.min(beatIdx + (m.beats ?? beatsFor(m)), beats.length - 1);
+      endFrame = Math.round(beats[beatIdx] * fps);
+    }
     const durationFrames = endFrame - cursorFrame;
     if (durationFrames <= 0) continue; // ran past the end of the track; skip extras
     segments.push({

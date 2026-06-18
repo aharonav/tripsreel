@@ -17,6 +17,8 @@ export interface Moment {
   caption?: Caption;
   // Explicit beat-count override (else derived from energy/role) — for precise drop alignment.
   beats?: number;
+  // Explicit duration in frames (overrides beats) — for cuts placed off-grid, e.g. on the snare roll.
+  durFrames?: number;
   // Build-up clip: accelerating zoom + shake to build tension into the drop.
   buildup?: boolean;
   // Deprecated/ignored: cuts now always land on beats (compile consumes integer beats).
