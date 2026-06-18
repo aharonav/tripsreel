@@ -1,10 +1,14 @@
-import { EditPlan, Moment, Caption, KenBurns, Transition, Energy } from "./types";
+import { EditPlan, Moment, Caption, KenBurns, Transition, Energy, EndTitle } from "./types";
 
 export interface Segment {
   mediaId: string; startFrame: number; durationFrames: number;
   kenBurns: KenBurns; transition: Transition; caption?: Caption;
+  boom?: boolean;      // drop hit: flash + zoom-punch
+  title?: EndTitle;    // render a title card instead of a photo
 }
 export interface CompiledFilm { fps: number; totalFrames: number; segments: Segment[]; }
+
+const TITLE_BEATS = 8; // how long the end title holds
 
 // Clip length expressed in BEATS. Because each clip consumes an integer number of
 // beats off the real beat grid, EVERY cut lands exactly on a detected beat — and the
@@ -33,10 +37,24 @@ export function compileEditPlan(plan: EditPlan, beats: number[]): CompiledFilm {
     segments.push({
       mediaId: m.mediaId, startFrame: cursorFrame, durationFrames,
       kenBurns: m.kenBurns, transition: m.transition, caption: m.caption,
+      boom: m.transition === "boom",
     });
     cursorFrame = endFrame;
   }
   if (segments.length === 0) throw new Error("compileEditPlan produced no segments (track too short for the beat budget)");
+
+  // Append a designed end-title card (held), if requested.
+  if (plan.endTitle) {
+    beatIdx = Math.min(beatIdx + TITLE_BEATS, beats.length - 1);
+    const endFrame = Math.round(beats[beatIdx] * fps);
+    const durationFrames = Math.max(fps * 2, endFrame - cursorFrame); // at least 2s even if beats run out
+    segments.push({
+      mediaId: "", startFrame: cursorFrame, durationFrames,
+      kenBurns: "still", transition: "fade", title: plan.endTitle,
+    });
+    cursorFrame += durationFrames;
+  }
+
   const last = segments[segments.length - 1];
   return { fps, totalFrames: last.startFrame + last.durationFrames, segments };
 }

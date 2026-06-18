@@ -28,18 +28,22 @@ def main():
         x = x.mean(axis=1)
     x /= (np.max(np.abs(x)) + 1e-9)
 
-    # --- spectral-flux onset envelope ---
+    # --- BASS/KICK onset envelope: spectral flux restricted to the low band
+    #     (~30-200 Hz) so beats track the drum/bass, not hi-hats or vocals ---
     hop, win = 512, 1024
+    binhz = fs / win                       # Hz per FFT bin (~21.5 Hz)
+    lo_bin = max(1, int(30 / binhz))
+    hi_bin = int(200 / binhz)              # ~bin 9
     n = 1 + (len(x) - win) // hop
     w = np.hanning(win)
     env = np.zeros(n)
     prev = None
     for i in range(n):
-        mag = np.abs(np.fft.rfft(x[i*hop:i*hop+win] * w))
+        band = np.abs(np.fft.rfft(x[i*hop:i*hop+win] * w))[lo_bin:hi_bin+1]
         if prev is not None:
-            d = mag - prev
-            env[i] = d[d > 0].sum()
-        prev = mag
+            d = band - prev
+            env[i] = d[d > 0].sum()        # half-wave rectified low-band flux
+        prev = band
     env -= env.mean()
     efps = fs / hop  # envelope samples per second
 

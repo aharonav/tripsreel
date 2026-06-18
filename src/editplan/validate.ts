@@ -1,7 +1,7 @@
 import { EditPlan, KenBurns, Transition, Role, Energy, CaptionStyle } from "./types";
 
 const KB: KenBurns[] = ["zoom_in", "zoom_out", "pan_left", "pan_right", "still"];
-const TR: Transition[] = ["hard_cut", "fade", "slide"];
+const TR: Transition[] = ["hard_cut", "fade", "slide", "boom"];
 const RO: Role[] = ["hook", "journey", "peak", "send_off"];
 const EN: Energy[] = ["rapid", "high", "warm", "calm"];
 const CS: CaptionStyle[] = ["kinetic_pop", "fade", "message"];

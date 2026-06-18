@@ -57,4 +57,27 @@ describe("compileEditPlan (beat-count durations)", () => {
   it("throws when given fewer than 2 beats", () => {
     expect(() => compileEditPlan(plan, [0])).toThrow(/at least 2 beats/i);
   });
+
+  it("flags a boom segment when transition is 'boom'", () => {
+    const boomPlan: EditPlan = {
+      ...plan,
+      moments: [
+        { mediaId: "a", role: "journey", energy: "high", kenBurns: "zoom_in", transition: "hard_cut" },
+        { mediaId: "b", role: "peak", energy: "calm", kenBurns: "zoom_in", transition: "boom" },
+      ],
+    };
+    const f = compileEditPlan(boomPlan, beats);
+    expect(f.segments[0].boom).toBe(false);
+    expect(f.segments[1].boom).toBe(true);
+  });
+
+  it("appends an end-title segment (no media) when endTitle is set", () => {
+    const titled: EditPlan = { ...plan, endTitle: { title: "Paros 2026", subtitle: "June" } };
+    const f = compileEditPlan(titled, beats);
+    const last = f.segments[f.segments.length - 1];
+    expect(last.title).toEqual({ title: "Paros 2026", subtitle: "June" });
+    expect(last.mediaId).toBe("");
+    expect(f.segments.length).toBe(plan.moments.length + 1);
+    expect(f.totalFrames).toBe(last.startFrame + last.durationFrames);
+  });
 });

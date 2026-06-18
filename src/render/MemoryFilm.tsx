@@ -1,7 +1,15 @@
-import { AbsoluteFill, Audio, Series, staticFile } from "remotion";
+import { AbsoluteFill, Audio, Series, staticFile, useCurrentFrame, interpolate } from "remotion";
 import { CompiledFilm } from "../editplan/compile";
 import { KenBurnsImage } from "./KenBurnsImage";
 import { Caption } from "./Caption";
+import { TitleCard } from "./TitleCard";
+
+// White flash for the drop "boom" — bright on the beat, gone in ~10 frames.
+const Flash: React.FC = () => {
+  const frame = useCurrentFrame();
+  const opacity = interpolate(frame, [0, 2, 10], [0, 0.9, 0], { extrapolateRight: "clamp" });
+  return <AbsoluteFill style={{ backgroundColor: "white", opacity }} />;
+};
 
 export const MemoryFilm: React.FC<{
   film: CompiledFilm; mediaMap: Record<string, string>; musicSrc: string; watermark: boolean;
@@ -11,8 +19,15 @@ export const MemoryFilm: React.FC<{
     <Series>
       {film.segments.map((s, i) => (
         <Series.Sequence durationInFrames={s.durationFrames} key={i}>
-          <KenBurnsImage src={staticFile(mediaMap[s.mediaId])} kind={s.kenBurns} durationFrames={s.durationFrames} />
-          {s.caption && <Caption text={s.caption.text} style={s.caption.style} />}
+          {s.title ? (
+            <TitleCard title={s.title.title} subtitle={s.title.subtitle} />
+          ) : (
+            <>
+              <KenBurnsImage src={staticFile(mediaMap[s.mediaId])} kind={s.kenBurns} durationFrames={s.durationFrames} punch={s.boom} />
+              {s.boom && <Flash />}
+              {s.caption && <Caption text={s.caption.text} style={s.caption.style} sender={s.caption.sender} time={s.caption.time} />}
+            </>
+          )}
         </Series.Sequence>
       ))}
     </Series>
