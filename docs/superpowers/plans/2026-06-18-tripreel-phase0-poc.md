@@ -334,7 +334,8 @@ git commit -m "feat: beat-map loader + nearestBeat + generator script"
   - `function compileEditPlan(plan: EditPlan, beats: number[]): CompiledFilm`
 - Craft rules encoded (from spec §4):
   - base duration by energy: `high`→1.4 s, `warm`→3.0 s, `calm`→4.5 s; `hook`→clamp to 1.2 s; `peak`→min 4.5 s.
-  - segments are laid end-to-end; if `snapToBeat`, the segment's START is shifted to the nearest beat ≥ its natural start (cuts land on beats).
+  - Segments are laid strictly back-to-back (gapless, no overlap): each `startFrame` = previous `startFrame + durationFrames`. The renderer (Task 7) uses `<Series>`, which sequences purely by `durationFrames` — so **beat-sync must be baked into durations, not into a free-floating `startFrame`.**
+  - Beat-snapping (`snapToBeat`): to make the CUT INTO a moment land on a beat, find the next beat **at or after** the current cursor (forward-only — never snap backward, which would overlap), and **extend the PREVIOUS segment's `durationFrames`** to absorb the gap up to that beat. The snapped moment then starts exactly on the beat. A `snapToBeat` on the first moment is ignored (the hook starts at frame 0).
 
 - [ ] **Step 1: Write the failing test**
 
@@ -364,10 +365,24 @@ describe("compileEditPlan", () => {
     const f = compileEditPlan(plan, beats);
     expect(f.segments[2].durationFrames).toBeGreaterThanOrEqual(135);
   });
-  it("snaps the snapToBeat segment's start onto a beat frame", () => {
+  it("snaps the snapToBeat cut FORWARD onto a beat frame (never backward)", () => {
     const f = compileEditPlan(plan, beats);
-    // beats are every 0.5s = every 15 frames; start must be a multiple of 15
+    // beats every 0.5s = every 15 frames; start lands on a beat
     expect(f.segments[2].startFrame % 15).toBe(0);
+    // forward-only: the snapped start is at/after the un-snapped cursor (36 + 90 = 126)
+    expect(f.segments[2].startFrame).toBeGreaterThanOrEqual(126);
+  });
+  it("absorbs the snap gap by extending the PREVIOUS segment (m2 base is 90 frames)", () => {
+    const f = compileEditPlan(plan, beats);
+    expect(f.segments[1].durationFrames).toBeGreaterThan(90);
+  });
+  it("lays segments back-to-back with no gaps or overlaps", () => {
+    const f = compileEditPlan(plan, beats);
+    for (let i = 1; i < f.segments.length; i++) {
+      expect(f.segments[i].startFrame).toBe(
+        f.segments[i - 1].startFrame + f.segments[i - 1].durationFrames
+      );
+    }
   });
   it("totalFrames equals the end of the last segment", () => {
     const f = compileEditPlan(plan, beats);
@@ -386,7 +401,6 @@ Expected: FAIL — cannot find module `./compile`.
 
 ```ts
 import { EditPlan, Caption, KenBurns, Transition } from "./types";
-import { nearestBeat } from "./beatmap";
 
 export interface Segment {
   mediaId: string; startFrame: number; durationFrames: number;
@@ -396,23 +410,39 @@ export interface CompiledFilm { fps: number; totalFrames: number; segments: Segm
 
 const BASE_SEC: Record<string, number> = { high: 1.4, warm: 3.0, calm: 4.5 };
 
+// First beat at or after time `t` (seconds); null if none. Forward-only — never
+// returns a beat before `t`, so a snap can never move a cut backward into overlap.
+function nextBeatAtOrAfter(beats: number[], t: number): number | null {
+  for (const b of beats) if (b >= t - 1e-9) return b;
+  return null;
+}
+
 export function compileEditPlan(plan: EditPlan, beats: number[]): CompiledFilm {
   const fps = plan.fps;
   const segments: Segment[] = [];
-  let cursor = 0; // frames
+  let cursor = 0; // frames; always == sum of durations so far (gapless)
   for (const m of plan.moments) {
+    // Beat-snap the CUT INTO this moment by extending the PREVIOUS segment so the
+    // cursor lands on the next beat (forward only). Series renders by duration, so
+    // baking the snap into the prior duration is what actually moves the cut.
+    if (m.snapToBeat && segments.length > 0) {
+      const beat = nextBeatAtOrAfter(beats, cursor / fps);
+      if (beat !== null) {
+        const targetFrame = Math.round(beat * fps);
+        const extra = targetFrame - cursor;
+        if (extra > 0) {
+          segments[segments.length - 1].durationFrames += extra;
+          cursor = targetFrame;
+        }
+      }
+    }
     let sec = BASE_SEC[m.energy] ?? 3.0;
     if (m.role === "hook") sec = 1.2;
     if (m.role === "peak") sec = Math.max(sec, 4.5);
-    let startFrame = cursor;
-    if (m.snapToBeat) {
-      const snappedSec = nearestBeat(beats, cursor / fps);
-      startFrame = Math.round(snappedSec * fps);
-    }
     const durationFrames = Math.round(sec * fps);
-    segments.push({ mediaId: m.mediaId, startFrame, durationFrames,
+    segments.push({ mediaId: m.mediaId, startFrame: cursor, durationFrames,
       kenBurns: m.kenBurns, transition: m.transition, caption: m.caption });
-    cursor = startFrame + durationFrames;
+    cursor += durationFrames;
   }
   const last = segments[segments.length - 1];
   return { fps, totalFrames: last.startFrame + last.durationFrames, segments };
@@ -422,7 +452,7 @@ export function compileEditPlan(plan: EditPlan, beats: number[]): CompiledFilm {
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `npx vitest run src/editplan/compile.test.ts`
-Expected: PASS (4 tests).
+Expected: PASS (6 tests).
 
 - [ ] **Step 5: Commit**
 
@@ -578,6 +608,7 @@ git commit -m "feat: KenBurnsImage + kinetic Caption components"
 **Interfaces:**
 - Consumes: `CompiledFilm` (Task 4), `KenBurnsImage` + `Caption` (Task 6), Remotion `Series`, `Audio`, `staticFile`, `@remotion/transitions`.
 - Produces: `MemoryFilm: React.FC<{ film: CompiledFilm; mediaMap: Record<string,string>; musicSrc: string; watermark: boolean }>`.
+- NOTE on beat-sync: `<Series>` sequences clips purely by each segment's `durationFrames` (it ignores `startFrame`). This is correct here because Task 4 bakes the beat-snap into the durations (it extends the prior segment so the next cut lands on a beat). The compiled `startFrame` values are gapless by construction and used only for `totalFrames`/tests — do not try to position clips by `startFrame`.
 
 - [ ] **Step 1: Implement `MemoryFilm.tsx`**
 
