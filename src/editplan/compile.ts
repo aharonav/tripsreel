@@ -3,7 +3,8 @@ import { EditPlan, Moment, Caption, KenBurns, Transition, Energy, EndTitle } fro
 export interface Segment {
   mediaId: string; startFrame: number; durationFrames: number;
   kenBurns: KenBurns; transition: Transition; caption?: Caption;
-  boom?: boolean;      // drop hit: flash + zoom-punch
+  boom?: boolean;      // drop hit: flash + zoom-punch + confetti
+  buildup?: boolean;   // accelerating zoom + shake into the drop
   title?: EndTitle;    // render a title card instead of a photo
 }
 export interface CompiledFilm { fps: number; totalFrames: number; segments: Segment[]; }
@@ -43,14 +44,14 @@ export function compileEditPlan(plan: EditPlan, beats: number[]): CompiledFilm {
   }
 
   for (const m of plan.moments) {
-    beatIdx = Math.min(beatIdx + beatsFor(m), beats.length - 1);
+    beatIdx = Math.min(beatIdx + (m.beats ?? beatsFor(m)), beats.length - 1);
     const endFrame = Math.round(beats[beatIdx] * fps);
     const durationFrames = endFrame - cursorFrame;
     if (durationFrames <= 0) continue; // ran past the end of the track; skip extras
     segments.push({
       mediaId: m.mediaId, startFrame: cursorFrame, durationFrames,
       kenBurns: m.kenBurns, transition: m.transition, caption: m.caption,
-      boom: m.transition === "boom",
+      boom: m.transition === "boom", buildup: m.buildup,
     });
     cursorFrame = endFrame;
   }

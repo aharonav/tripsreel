@@ -15,6 +15,10 @@ export interface Moment {
   mediaId: string; role: Role; energy: Energy;
   kenBurns: KenBurns; transition: Transition;
   caption?: Caption;
+  // Explicit beat-count override (else derived from energy/role) — for precise drop alignment.
+  beats?: number;
+  // Build-up clip: accelerating zoom + shake to build tension into the drop.
+  buildup?: boolean;
   // Deprecated/ignored: cuts now always land on beats (compile consumes integer beats).
   snapToBeat?: boolean;
 }

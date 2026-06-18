@@ -3,6 +3,7 @@ import { CompiledFilm } from "../editplan/compile";
 import { KenBurnsImage } from "./KenBurnsImage";
 import { Caption } from "./Caption";
 import { TitleCard } from "./TitleCard";
+import { Confetti } from "./Confetti";
 
 // White flash for the drop "boom" — bright on the beat, gone in ~10 frames.
 const Flash: React.FC = () => {
@@ -23,8 +24,9 @@ export const MemoryFilm: React.FC<{
             <TitleCard title={s.title.title} subtitle={s.title.subtitle} url={s.title.url} />
           ) : (
             <>
-              <KenBurnsImage src={staticFile(mediaMap[s.mediaId])} kind={s.kenBurns} durationFrames={s.durationFrames} punch={s.boom} />
+              <KenBurnsImage src={staticFile(mediaMap[s.mediaId])} kind={s.kenBurns} durationFrames={s.durationFrames} punch={s.boom} buildup={s.buildup} />
               {s.boom && <Flash />}
+              {s.boom && <Confetti />}
               {s.caption && <Caption text={s.caption.text} style={s.caption.style} sender={s.caption.sender} time={s.caption.time} />}
             </>
           )}
