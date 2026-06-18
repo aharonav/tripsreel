@@ -1,12 +1,25 @@
-import { Composition } from "remotion";
-import { AbsoluteFill } from "remotion";
+import { Composition, staticFile } from "remotion";
+import { MemoryFilm } from "./render/MemoryFilm";
+import { compileEditPlan } from "./editplan/compile";
+import { validateEditPlan } from "./editplan/validate";
+import { loadBeatMap } from "./editplan/beatmap";
+import plan from "../assets/private/editplan.json";
+import beatmapJson from "../assets/private/beatmap.json";
+import mediaMap from "../assets/private/mediamap.json";
 
-const Hello: React.FC = () => (
-  <AbsoluteFill style={{ backgroundColor: "black", color: "white", justifyContent: "center", alignItems: "center", fontSize: 80 }}>
-    TripReel POC
-  </AbsoluteFill>
-);
-
-export const RemotionRoot: React.FC = () => (
-  <Composition id="Hello" component={Hello} durationInFrames={60} fps={30} width={1080} height={1920} />
-);
+export const RemotionRoot: React.FC = () => {
+  const editPlan = validateEditPlan(plan);
+  const beats = loadBeatMap(beatmapJson).beats;
+  const film = compileEditPlan(editPlan, beats);
+  return (
+    <Composition
+      id="MemoryFilm"
+      component={MemoryFilm}
+      durationInFrames={film.totalFrames}
+      fps={editPlan.fps}
+      width={editPlan.width}
+      height={editPlan.height}
+      defaultProps={{ film, mediaMap: mediaMap as Record<string,string>, musicSrc: editPlan.music, watermark: true }}
+    />
+  );
+};
