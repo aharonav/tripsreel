@@ -22,10 +22,22 @@ describe("compileEditPlan", () => {
     const f = compileEditPlan(plan, beats);
     expect(f.segments[2].durationFrames).toBeGreaterThanOrEqual(135);
   });
-  it("snaps the snapToBeat segment's start onto a beat frame", () => {
+  it("snaps the snapToBeat cut FORWARD onto a beat frame (never backward)", () => {
     const f = compileEditPlan(plan, beats);
-    // beats are every 0.5s = every 15 frames; start must be a multiple of 15
     expect(f.segments[2].startFrame % 15).toBe(0);
+    expect(f.segments[2].startFrame).toBeGreaterThanOrEqual(126);
+  });
+  it("absorbs the snap gap by extending the PREVIOUS segment (m2 base is 90 frames)", () => {
+    const f = compileEditPlan(plan, beats);
+    expect(f.segments[1].durationFrames).toBeGreaterThan(90);
+  });
+  it("lays segments back-to-back with no gaps or overlaps", () => {
+    const f = compileEditPlan(plan, beats);
+    for (let i = 1; i < f.segments.length; i++) {
+      expect(f.segments[i].startFrame).toBe(
+        f.segments[i - 1].startFrame + f.segments[i - 1].durationFrames
+      );
+    }
   });
   it("totalFrames equals the end of the last segment", () => {
     const f = compileEditPlan(plan, beats);
