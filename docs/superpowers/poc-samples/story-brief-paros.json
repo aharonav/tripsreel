@@ -1,0 +1,53 @@
+{
+  "_comment": "Story Brief = output of the AI Story Intelligence phase. Drives the EditPlan compiler.",
+  "trip": {
+    "destination": "Paros, Greece",
+    "group": "פארוס💙",
+    "window": { "start": "2026-06-02", "end": "2026-06-13" },
+    "vibe": "warm, playful, proud — friends who eat well and celebrate together",
+    "atmosphere_match": { "music_feel": "driving/energetic", "bpm": 123 }
+  },
+  "exclusions": {
+    "pre_trip_planning": { "range": "2026-04-24..2026-05-29", "reason": "booking screenshots, villa spreadsheets, logistics" },
+    "post_trip": { "reason": "departure/wrap-up after 06-13; use goodbye line only" },
+    "quality": ["blurry", "duplicate", "screenshots", "eyes-closed (e.g. m149)"]
+  },
+  "places": [
+    { "name": "arrival / flight", "media": ["m23", "m33", "m38", "m44"] },
+    { "name": "the villa (infinity pool)", "media": ["m47", "m48", "m58", "m75", "m116"] },
+    { "name": "the town (white alleys, harbor)", "media": ["m51", "m76", "m247", "m250", "m84", "m85"] },
+    { "name": "beaches & coves", "media": ["m188", "m198", "m218", "m225", "m228", "m237"] },
+    { "name": "on the water / buggy", "media": ["m185", "m186", "m229"] }
+  ],
+  "events": [
+    { "name": "Nir Pachter's birthday", "type": "emotional_peak", "media": ["m179", "m180"],
+      "evidence": ["מזל טוב ניר האחד והיחיד", "מזל טוב יא פכטר ❤️", "גאה בילד שלנו"], "place_on": "drop" },
+    { "name": "the feast (running motif)", "type": "motif", "media": ["m121", "m123", "m141", "m155", "m251"] },
+    { "name": "morning yoga", "type": "moment", "media": ["m120"] },
+    { "name": "boat day", "type": "moment", "media": ["m185", "m186"] }
+  ],
+  "crowd_favorites": [
+    { "media": "m251", "reactions": 9, "must_include": true, "note": "top moment; 'היה מושלם' = send-off line" },
+    { "media": "m155", "reactions": 10, "must_include": true },
+    { "media": "m120", "reactions": 7, "must_include": true },
+    { "media": "m228", "reactions": 4, "must_include": true },
+    { "media": "m180", "reactions": 3, "must_include": true, "note": "sparkler / birthday" }
+  ],
+  "motifs_jokes": [
+    "the feast — endless food + 'מישהו רעב?' / 'תענוג'",
+    "family back home cheering (parents reacting) — warm outsider voice"
+  ],
+  "captions": [
+    { "media": "m25", "text": "פשששש איזה יפים", "sender": "שירלי", "reacted_to": true },
+    { "media": "m28", "text": "איזה כיף! נראה מושלם", "sender": "שרון מנחם", "reacted_to": true },
+    { "media": "m33", "text": "תענוג", "sender": "שירלי", "reacted_to": true },
+    { "media": "m75", "text": "אחה״צ חלומיים לכם", "sender": "איריס", "reacted_to": true },
+    { "media": "m153", "text": "הסנכרון מדהים", "sender": "דני דידי", "reacted_to": true },
+    { "media": "m179", "text": "מזל טוב ניר האחד והיחיד!", "sender": "שרון צור ארה״ב", "event": "birthday" },
+    { "media": "m251", "text": "היה מושלם", "sender": "—", "role": "send_off" }
+  ],
+  "arc": ["hook:flight-sunset", "arrival", "villa+pool reveal", "days montage (beach/feast/yoga/boat)",
+          "buildup:group-zoom", "DROP:birthday cake+sparklers+confetti", "celebration climax",
+          "send_off:crew + 'היה מושלם'", "title card"],
+  "notes_for_advanced_ui": "AI pre-marks include/exclude + must-includes above; user can override, pin, drop, reorder, edit captions; engine re-flows EditPlan keeping beat-sync."
+}
