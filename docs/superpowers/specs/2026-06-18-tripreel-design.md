@@ -102,6 +102,21 @@ A future premium feature: multiple frontier models (Gemini, Claude, +) each gene
 
 > Rationale on judging: LLM judges are reliable for *verifiable* craft, unreliable for subjective *taste* — so taste is resolved by the human final pick + the flywheel, not an automated taste verdict.
 
+### Story Intelligence phase — the `StoryBrief` (validated Phase-0 on a real trip)
+A dedicated AI phase runs **before** curation: it reads the chat + media + reaction signals and emits a structured **`StoryBrief`** (the trip's understanding) that drives the `EditPlan`. Pipeline becomes **`StoryBrief` (AI) → `EditPlan` (rules) → render.** From the real Paros trip it extracted (see `docs/superpowers/poc-samples/story-brief-paros.{md,json}`):
+- **Trip window + auto-exclusions** — detect the real trip dates from media density + chat; **drop pre-trip planning (booking screenshots/spreadsheets) and post-trip tail.**
+- **Places / itinerary**, **exceptional events** (e.g. the birthday → place on the drop), **motifs/running jokes** (e.g. the "feast" theme), and the group's **voice**.
+- **Crowd favorites = data-driven taste** — rank moments by **actual reaction count/excitement** in the chat (caught top moments the hand-edit under-used). This is the flywheel signal made concrete.
+- **Caption↔image accuracy via reaction→photo mapping** — the WhatsApp export lists each photo's **filename** with sender+time, so each reaction text is paired with the **exact photo it replied to** (better than matching the speaker, who is often a remote family member). No face recognition needed for captions.
+
+### Face *clustering* (behind the scenes, no names) — better story, low risk
+An internal signal only: cluster faces into "person A/B/C…" across photos (no identification, no names) to drive **fair screen-time, shot variety, and featuring key people** (e.g. the birthday person). Identification is NOT required and NOT done by default.
+- **Optional Pro "tag & feature your crew"** — named featuring needs a light human tap (tap a face once → name propagates via the cluster); cannot be reliably auto-derived (no profile photos; sunglasses/angles).
+- **Privacy/legal guardrail (mandatory):** face data is **biometric** (GDPR, esp. Illinois **BIPA** — statutory damages for storing face templates without consent). Therefore: **opt-in, explicit consent, on-device processing, never store face templates.** Clustering-without-names is the low-risk default; named tagging is opt-in only.
+
+### Advanced manual selection stage (Pro)
+On top of the AI cut: a grid of all media with the AI's **include/exclude + must-includes pre-marked** (blurry/post-trip greyed out). The user can **toggle include/exclude, pin must-includes, drop a shot, reorder, edit captions**, and one-click toggles ("exclude post-trip", "emphasize the birthday"). The engine **re-flows the `EditPlan`** around the picks while preserving beat-sync, pacing, and the drop. Free tier = AI auto-cut; Advanced curation = Pro.
+
 ---
 
 ## 4. Creative quality strategy
@@ -267,13 +282,16 @@ HD GPU render only on paying users; free previews cheap low-res; LLM director = 
 
 ## 9. Build phasing (high level — detailed plan next)
 
-0. **Phase-0 quality spike** (go/no-go) — hand-built Remotion edit on a real trip; prove the ceiling. No AI, no pipeline.
-1. **Render engine** — `EditPlan` schema + 3 templates + catalog beat-mapping + preview/HD modes.
-2. **Ingest** — WhatsApp `.zip` parse + media match + quality gate → `Timeline`.
-3. **Story Engine** — `LLMProvider` abstraction + curation/editorial-direction → `EditPlan`; golden tests.
-4. **App shell** — upload→customize→preview→pay→share; jobs/state machine; accounts; privacy/deletion.
-5. **BYO music** — in-browser beat analysis + client-side mux.
-6. **Monetization + analytics** — Stripe, watermark gating, funnel + share metrics, price A/B.
-7. **Fast-follows** — Telegram import; Pro "Director's Cut" panel; AI score.
+0. **Phase-0 quality spike** (go/no-go) — hand-built Remotion edit on a real trip; prove the ceiling. No AI, no pipeline. ✅ DONE (Paros trip; Aharon approved).
+1. **Render engine** — `EditPlan` schema + templates + beat-mapping + preview/HD modes. ✅ built in Phase-0 (Remotion engine, 21 tests).
+2. **Music analysis (MIR)** — librosa: tracked beats (no drift), downbeat phase, kick/snare onsets, drop, atmosphere. ✅ built in Phase-0.
+3. **Ingest** — WhatsApp `.zip` parse + media match (incl. filename↔reaction mapping) + quality gate → `Timeline`.
+4. **Story Intelligence** — `StoryBrief` generator (trip window+exclusions, places, events, motifs, reaction-ranked crowd favorites, reaction→photo captions) + face *clustering* (no names) for fair screen-time. Validated Phase-0 on Paros (`poc-samples/story-brief-paros.*`).
+5. **Story Engine** — `LLMProvider` abstraction; `StoryBrief` → curation/editorial-direction → `EditPlan`; golden tests.
+6. **App shell** — upload→customize→preview→pay→share; jobs/state machine; accounts; privacy/deletion.
+7. **Advanced selection (Pro)** — manual include/exclude/pin/reorder/caption override; engine re-flows `EditPlan`. Optional opt-in "tag & feature your crew" (named, consent-gated, on-device, no template storage).
+8. **BYO music** — in-browser beat analysis + client-side mux.
+9. **Monetization + analytics** — Stripe, watermark gating, funnel + share metrics, price A/B.
+10. **Fast-follows** — Telegram import; Pro "Director's Cut" panel; AI score.
 
 > Legal pre-launch gate: media/IP lawyer sign-off on catalog license + BYO posture + privacy/retention policy.
