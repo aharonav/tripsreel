@@ -6,21 +6,30 @@
     "doc": "docs"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "e2e": "playwright test",
+    "e2e:slow": "playwright test --grep @slow",
+    "e2e:report": "playwright show-report e2e/report",
+    "e2e:fixtures": "node scripts/build-e2e-fixtures.mjs"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "description": "",
   "dependencies": {
-    "@remotion/cli": "^4.0.479",
-    "@remotion/media-utils": "^4.0.479",
-    "@remotion/transitions": "^4.0.479",
+    "@remotion/cli": "4.0.499",
+    "@remotion/media-utils": "4.0.499",
+    "@remotion/player": "4.0.499",
+    "@remotion/transitions": "4.0.499",
+    "exifr": "^7.1.3",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "remotion": "^4.0.479"
+    "remotion": "4.0.499",
+    "sharp": "^0.35.2"
   },
   "devDependencies": {
+    "@playwright/test": "^1.61.1",
+    "@types/node": "^20.19.43",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "typescript": "^6.0.3",

@@ -7,6 +7,13 @@
     "vibe": "warm, playful, proud — friends who eat well and celebrate together",
     "atmosphere_match": { "music_feel": "driving/energetic", "bpm": 123 }
   },
+  "media": [
+    { "id": "m179", "type": "video", "durationSec": 14, "voice_worth_sounding": true,
+      "note": "the cake comes out — everyone sings happy birthday; feature this audio on the drop" },
+    { "id": "m180", "type": "image", "note": "sparkler still" },
+    { "id": "m185", "type": "video", "durationSec": 9, "note": "boat day b-roll" },
+    { "id": "m120", "type": "video", "durationSec": 7, "note": "morning yoga" }
+  ],
   "exclusions": {
     "pre_trip_planning": { "range": "2026-04-24..2026-05-29", "reason": "booking screenshots, villa spreadsheets, logistics" },
     "post_trip": { "reason": "departure/wrap-up after 06-13; use goodbye line only" },
@@ -21,7 +28,8 @@
   ],
   "events": [
     { "name": "Nir Pachter's birthday", "type": "emotional_peak", "media": ["m179", "m180"],
-      "evidence": ["מזל טוב ניר האחד והיחיד", "מזל טוב יא פכטר ❤️", "גאה בילד שלנו"], "place_on": "drop" },
+      "evidence": ["מזל טוב ניר האחד והיחיד", "מזל טוב יא פכטר ❤️", "גאה בילד שלנו"], "place_on": "drop",
+      "audio": { "reason": "the group singing happy birthday over the cake — feature it, duck the music" } },
     { "name": "the feast (running motif)", "type": "motif", "media": ["m121", "m123", "m141", "m155", "m251"] },
     { "name": "morning yoga", "type": "moment", "media": ["m120"] },
     { "name": "boat day", "type": "moment", "media": ["m185", "m186"] }

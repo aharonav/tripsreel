@@ -2,6 +2,32 @@ node_modules/
 out/
 assets/private/
 
+# Secrets — never commit. .env.example (committed) holds placeholders only.
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.local
+
 # Personal data / large binaries — never commit
 *.zip
 WhatsApp Chat*
+
+# E2E fixtures (rebuild: node scripts/build-e2e-fixtures.mjs)
+e2e/fixtures/
+e2e/.job
+e2e/report/
+e2e/test-results/
+
+# Build output, caches and local scratch — rebuilt on demand, never committed
+.remotion-bundles/
+test-results/
+**/__pycache__/
+**/.next/
+**/.next-build/
+**/.next-old/
+**/.venv/
+blur.local.mjs
+
+# Music files (licensing differs per track; keep the audio out of git — the catalog metadata stays)
+incoming-music/

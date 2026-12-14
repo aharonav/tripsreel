@@ -1,0 +1,79 @@
+# TripReel local dev stack. Brings up the full pipeline:
+#   web (Next.js) → api (FastAPI) → Postgres + Redis + (MinIO = S3) ; worker runs the
+#   ingest → story → render jobs off the Redis/ARQ queue.
+#
+#   docker compose up --build
+#
+# Secrets (Stripe etc.) come from a local .env (see .env.example).
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tripreel
+      POSTGRES_PASSWORD: tripreel
+      POSTGRES_DB: tripreel
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tripreel"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Local S3 stand-in for media + renders.
+  minio:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: tripreel
+      MINIO_ROOT_PASSWORD: tripreel123
+    ports: ["9000:9000", "9001:9001"]
+    volumes: ["miniodata:/data"]
+
+  api:
+    build: { context: ., dockerfile: deploy/Dockerfile.api }
+    env_file: [.env]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://tripreel:tripreel@postgres:5432/tripreel
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: tripreel
+    ports: ["8000:8000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  worker:
+    build: { context: ., dockerfile: deploy/Dockerfile.worker }
+    env_file: [.env]   # GEMINI_API_KEY / GEMINI_MODEL come from here → hybrid Story Intelligence
+    environment:
+      DATABASE_URL: postgresql+asyncpg://tripreel:tripreel@postgres:5432/tripreel
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: tripreel
+      RENDER_ENGINE_DIR: /app/render
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-pro-latest}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  web:
+    build: { context: ., dockerfile: deploy/Dockerfile.web }
+    environment:
+      NEXT_PUBLIC_API_BASE: http://localhost:8000
+    ports: ["3000:3000"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  miniodata:

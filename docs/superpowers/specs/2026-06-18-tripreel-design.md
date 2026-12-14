@@ -88,6 +88,12 @@ Remotion = programmatic video as React, rendered frame-by-frame (headless Chromi
 3. **Compile to `EditPlan`** — *code* (not AI) applies editing-craft rules (§4) + chosen template + the music's **pre-analyzed beat map** to turn each moment into exact timing, durations, Ken Burns, transitions, caption styles, beat-snaps.
 4. **Render** — Remotion reads the `EditPlan`, draws each frame from the user's real media, lays music underneath → MP4.
 
+### Media types — photos **and** video **and** voice (v1 contract)
+The `EditPlan`/`Timeline` are **media-type-aware**, not stills-only:
+- **Photos** — Ken Burns motion (default).
+- **Video** — real motion clips: the moment carries a `mediaType:"video"` + an in-point (`trimStartSec`); the clip fills its beat-budgeted slot (so every cut still lands on a beat), holds the frame steady (no Ken Burns — the footage already moves), and plays **muted under the music bed** by default.
+- **Voice / nat-sound** — a clip's *own* sound (the group singing happy birthday, a toast, laughter) or a WhatsApp **voice note** (`.opus`) can be **featured** via a `NatSound` layer that **ducks the music bed** (e.g. to 20%) underneath it, then restores. The Story Intelligence phase flags which audio is "worth sounding" (singing/laughter/speech/energy); the engine places it — most powerfully **on the drop** (the birthday song lands with the cake). This is *diegetic* nat-sound, distinct from the deferred *generated* voiceover (§3 creative-authorship). Implemented: `NatSound { mediaId?, gain, duckMusicTo }` on `Moment`, compiled through to the render segment.
+
 | Who | Does what |
 |---|---|
 | LLM | Which moments, what order, which captions, what energy, motifs, vibe (JSON) |
@@ -110,6 +116,8 @@ A dedicated AI phase runs **before** curation: it reads the chat + media + react
 - **Special-moment detection (reactions are NOT enough)** — a treasured one-off (e.g. someone doing a *magic act on the beach*) may get few chat replies. Catch it via a per-moment **"specialness score" = multimodal moment-scoring (unique / performative / funny / emotional / action) + visual novelty/outlier boost (unlike the repetitive beach/food shots) + photo-burst (many shots of one scene = they cared) + nearby chat cues**. High scorers enter the **`must_include` tier the `EditPlan` compiler is REQUIRED to place** (often at a featured/climax slot). Advanced "pin" is the manual 100% guarantee.
 - **Caption↔image accuracy via reaction→photo mapping** — the WhatsApp export lists each photo's **filename** with sender+time, so each reaction text is paired with the **exact photo it replied to** (better than matching the speaker, who is often a remote family member). No face recognition needed for captions.
 
+> **Honest limit on "replies" and "reactions" (export reality).** A standard WhatsApp `_chat.txt` export contains **no structured replies, no quoted-message links, no "Forwarded" tags, and no emoji reactions** — those live only in the app UI / on-device DB and do **not** survive the text export. So everywhere this spec says "reaction" / "reaction count" / "reaction→photo", the real signal is a **time-proximity heuristic**: messages clustered shortly after a photo, by the same or different senders, are treated as replies to it. This is a good, cheap approximation (it's what powers `crowd_favorites`), but it is a heuristic — every paired caption records its provenance (`matchedBy: "proximity" | "sender" | "reply" | "manual"`). True reply/quote/forward/reaction threading would require a non-export source (on-device DB/backup), which is out of scope — direct WhatsApp connection is **blocked** (§7 OUT). Forwarded-message boilerplate can be pattern-matched but is lossy. The `"reply"` provenance value is reserved for richer future sources.
+
 ### Face *clustering* (behind the scenes, no names) — better story, low risk
 An internal signal only: cluster faces into "person A/B/C…" across photos (no identification, no names) to drive **fair screen-time, shot variety, and featuring key people** (e.g. the birthday person). Identification is NOT required and NOT done by default.
 - **Optional Pro "tag & feature your crew"** — named featuring needs a light human tap (tap a face once → name propagates via the cluster); cannot be reliably auto-derived (no profile photos; sunglasses/angles).
@@ -130,7 +138,7 @@ Quality comes from **encoded craft + curated music + AI-as-director**, not "let 
 - **Beat sync, not over-sync:** detect music structure (verse/build/chorus/drop); cut on beats; place best media on chorus/drop; build tension pre-drop. Not every beat is a cut.
 - **Story arc:** hook in first 5–6 s (open on strongest moment, not a title card) → chronological journey → send-off/payoff + shareable end card.
 - **Shot variety:** alternate solo/group/action/scenery.
-- **Quality gate:** auto-drop blurry, duplicate, screenshot media before selection.
+- **Quality gate:** auto-drop blurry, duplicate, screenshot media before selection. **Video** is gated too (drop too-dark/too-shaky/too-long clips; pick the usable in-point); **audio** clips/voice notes are scored for "worth sounding" (clear singing/speech/laughter vs. noise) before they can be featured as nat-sound.
 
 ### Length framing (research-driven)
 Retention drops sharply 2–3 min for *marketing* video, but people watch *their own* trip longer (keepsake). So two cuts from the same selection:
@@ -170,6 +178,33 @@ Browser (export): mux silent video + local song.mp3 → final MP4
   (copyrighted master NEVER touches our servers → we remain the neutral tool)
 ```
 Present neutrally — *"add an audio file you have the rights to"* — rights-warranty in ToS. **It is the user's risk; this only holds because we never process/store/distribute the audio.** Caveats: in-browser muxing of 3-min 1080p is heavy (WebCodecs/ffmpeg.wasm; progress bar); beat-sync slightly looser than catalog.
+
+### Music↔story structure matching (v1) — `MusicMap` + phrase-aware editing
+Beats alone make cuts land on the grid; the **`MusicMap`** (librosa: beats, downbeats,
+**phrase boundaries**, sections, **dropSec**, **buildStartSec** — `scripts/analyze_structure.py`,
+pre-analyzed once per catalog track) makes the edit *musical*:
+- **Phrase-aware cutting** — hero cuts (opener, drop, climax, scenic holds) snap to phrase
+  boundaries so a melodic phrase ("ditty") completes before the picture changes; rapid
+  montage stays on raw beats for energy.
+- **Musical out-point** — the film ends on a phrase/downbeat boundary with a resolve fade,
+  so the track finishes cleanly instead of stopping mid-phrase.
+- **Highlight / chorus trim, content-fit** (`StoryEngine.planFitToMusic` → `pickHighlight` +
+  `windowMusicMap`) — like Instagram/TikTok picking the *פזמון* (chorus/hook). The film's
+  natural length and climax position are derived from the content (`estimateArc`), then the
+  music window is sized to **= the film length** and chosen so the music's **drop lands on the
+  visual climax** (`dropRel`) with the highest **energy curve**; start snapped to a phrase
+  boundary; structure re-zeroed; the bed starts at that in-point (`musicStartSec` →
+  `<Audio startFrom>`). Validated on the real track: 205s song → 34s window from 2:21, music
+  drop at 56% of the cut = the birthday climax, chorus under the send-off.
+- **Structure scheduling** (`scheduleToMusic`) — the Story Engine fits content to the song:
+  the **climax lands exactly on the drop**, the **build-up clip fills the build section**,
+  journey shots are trimmed/budgeted to reach the drop. *Depends on music selection
+  matching the cut length* — the chosen track's drop should fall within the cut (a track
+  whose drop is at 2:40 can't anchor a 60s cut; the music picker matches track↔length).
+> All implemented in `src/editplan/` (MusicMap + phrase-aware compile) and `src/story/schedule.ts`.
+
+### Diegetic nat-sound layer (v1) — the music is a *bed*, not the only track
+The soundtrack is **two layers**, not one: the music bed (catalog/BYO/AI) **plus** featured **nat-sound** moments from the user's own media (a video clip's embedded audio, or a voice note). When a nat-sound moment plays, the music **ducks** under it (e.g. to 20%) and restores after — the standard editing move that makes the birthday song / toast / belly-laugh land emotionally. Licensing-clean: ducking the catalog track is fine, and the diegetic audio is the **user's own content** (same posture as BYO — we mix *their* media). Renderer mixes both layers; the `EditPlan` carries the `NatSound` directives (gain + duck level) per moment.
 
 ### AI-generated score (post-v1)
 Suno/Udio licensed-model era (post WMG/UMG 2025 settlements) — custom mood-matched score, clean-ish rights. Differentiator, but terms ambiguous + not copyrightable → vet with counsel; Pro add-on, not foundation.
@@ -286,9 +321,9 @@ HD GPU render only on paying users; free previews cheap low-res; LLM director = 
 0. **Phase-0 quality spike** (go/no-go) — hand-built Remotion edit on a real trip; prove the ceiling. No AI, no pipeline. ✅ DONE (Paros trip; Aharon approved).
 1. **Render engine** — `EditPlan` schema + templates + beat-mapping + preview/HD modes. ✅ built in Phase-0 (Remotion engine, 21 tests).
 2. **Music analysis (MIR)** — librosa: tracked beats (no drift), downbeat phase, kick/snare onsets, drop, atmosphere. ✅ built in Phase-0.
-3. **Ingest** — WhatsApp `.zip` parse + media match (incl. filename↔reaction mapping) + quality gate → `Timeline`.
-4. **Story Intelligence** — `StoryBrief` generator (trip window+exclusions, places, events, motifs, reaction-ranked crowd favorites, reaction→photo captions) + face *clustering* (no names) for fair screen-time. Validated Phase-0 on Paros (`poc-samples/story-brief-paros.*`).
-5. **Story Engine** — `LLMProvider` abstraction; `StoryBrief` → curation/editorial-direction → `EditPlan`; golden tests.
+3. **Ingest** — WhatsApp `.zip` parse + media match (filename↔message **proximity** mapping; see §3 honest-limit) + media-type detection (image/video/voice-note) + EXIF/filename/message time placement (+ **user-added camera-roll photos** merged by EXIF; solo v1, collab-ready) + quality gate (incl. video + audio gating) → `Timeline`. ✅ built (`src/ingest/`, locale-tolerant parser, deterministic gate, reply-proximity; tested).
+4. **Story Intelligence** — `StoryBrief` generator (trip window+exclusions, time-clustered places, events, proximity-ranked crowd favorites, message→photo captions w/ provenance, **media catalog + "voice worth sounding" verdicts**) + face *clustering* (no names) for fair screen-time. ✅ built (`src/storybrief/`, swappable `BriefProvider`, deterministic heuristic default; full-pipeline integration test `.zip→Timeline→StoryBrief→EditPlan→film`). Validated Phase-0 on Paros (`poc-samples/story-brief-paros.*`).
+5. **Story Engine** — `LLMProvider` abstraction; `StoryBrief` → curation/editorial-direction (`Curation`) → `EditPlan`; **media-type + nat-sound aware**; golden tests. ✅ built (`src/story/`, deterministic `RulesProvider` default, golden test on the Paros brief).
 6. **App shell** — upload→customize→preview→pay→share; jobs/state machine; accounts; privacy/deletion.
 7. **Advanced selection (Pro)** — manual include/exclude/pin/reorder/caption override; engine re-flows `EditPlan`. Optional opt-in "tag & feature your crew" (named, consent-gated, on-device, no template storage).
 8. **BYO music** — in-browser beat analysis + client-side mux.
